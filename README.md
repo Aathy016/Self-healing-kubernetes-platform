@@ -34,7 +34,9 @@ A custom Python controller (`controller/controller.py`) continuously watches eve
 
 A companion Flask app (`app/app.py`) is a **failure-injectable microservice** — it exposes endpoints to trigger each failure mode on demand (`/crash`, `/fail`, `/slow`, `/recover`), so the whole detect → heal cycle can be demonstrated in under a minute.
 
-## 3. Architecture
+## Architecture
+
+![Architecture diagram](docs/outputs/architecture.png)
 Terraform  ->  Kind Cluster (local Kubernetes)
 |
 +->  demo-app (Deployment, 3 replicas, liveness+readiness probes)
