@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: self-healing-controller
+  namespace: self-healing-app
+  labels:
+    app: self-healing-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: self-healing-controller
+  template:
+    metadata:
+      labels:
+        app: self-healing-controller
+    spec:
+      serviceAccountName: self-healing-controller
+      containers:
+        - name: controller
+          image: self-healing-controller:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          env:
+            - name: TARGET_NAMESPACE
+              value: "self-healing-app"
+            - name: MAX_RESTART_LOOP_MINUTES
+              value: "5"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: self-healing-controller
+  namespace: self-healing-app
+spec:
+  selector:
+    app: self-healing-controller
+  ports:
+    - port: 8080
+      targetPort: 8080

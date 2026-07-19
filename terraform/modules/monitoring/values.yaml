@@ -1,0 +1,27 @@
+# Minimal, laptop-friendly overrides for kube-prometheus-stack
+grafana:
+  adminPassword: prom-operator
+  service:
+    type: ClusterIP
+
+alertmanager:
+  config:
+    route:
+      receiver: "self-healing-webhook"
+      group_by: ["alertname", "namespace"]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 5m
+    receivers:
+      - name: "self-healing-webhook"
+        webhook_configs:
+          - url: "http://self-healing-controller.self-healing-app.svc.cluster.local:8080/alert"
+            send_resolved: true
+
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi

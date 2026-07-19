@@ -1,0 +1,41 @@
+name: CD - Deploy & Chaos Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  deploy-and-heal-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Kind cluster
+        uses: helm/kind-action@v1.10.0
+        with:
+          cluster_name: self-healing-platform
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform apply
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve
+
+      - name: Deploy app + controller
+        run: |
+          sed -i "s|OWNER|${{ github.repository_owner }}|g" k8s/app-deployment.yaml k8s/controller/deployment.yaml
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/controller/rbac.yaml
+          kubectl apply -f k8s/controller/deployment.yaml
+          kubectl apply -f k8s/app-deployment.yaml
+          kubectl apply -f k8s/hpa.yaml
+          kubectl -n self-healing-app rollout status deployment/demo-app --timeout=120s
+          kubectl -n self-healing-app rollout status deployment/self-healing-controller --timeout=120s
+
+      - name: Run chaos test (proves self-healing works)
+        run: |
+          chmod +x chaos/chaos_test.sh
+          ./chaos/chaos_test.sh
